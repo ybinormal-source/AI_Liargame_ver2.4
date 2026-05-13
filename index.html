@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AI 라이어 게임 🎭</title>
+<meta name="description" content="가족과 함께하는 라이어 추리 게임">
+<meta name="theme-color" content="#FF6B35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="라이어게임">
+<link rel="manifest" id="manifest-link">
+<link rel="apple-touch-icon" id="apple-icon">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #FFF8F0;
+    --card: #FFFFFF;
+    --primary: #FF6B35;
+    --secondary: #FFB347;
+    --accent: #4ECDC4;
+    --fool: #A855F7;
+    --spy: #1E40AF;
+    --spy-light: #3B82F6;
+    --dark: #2D2D2D;
+    --gray: #888;
+    --light-gray: #F0EDE8;
+    --shadow: 0 4px 24px rgba(0,0,0,0.10);
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nanum Gothic', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    color: var(--dark);
+    overflow-x: hidden;
+  }
+
+  /* 배경 패턴 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle at 20% 20%, #FFE0CC 0%, transparent 50%),
+                      radial-gradient(circle at 80% 80%, #D4F5F2 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    min-height: 100vh;
+  }
+
+  /* 화면 전환 */
+  .screen { display: none; animation: fadeIn 0.4s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes wobble {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-8deg); }
+    40% { transform: rotate(8deg); }
+    60% { transform: rotate(-4deg); }
+    80% { transform: rotate(4deg); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+  }
+
+  /* 헤더 */
+  .logo {
+    text-align: center;
+    padding: 30px 0 20px;
+  }
+  .logo h1 {
+    font-family: 'Jua', sans-serif;
+    font-size: 2.8rem;
+    color: var(--primary);
+    text-shadow: 3px 3px 0 #FFD4C0;
+    letter-spacing: -1px;
+  }
+  .logo .subtitle {
+    font-size: 0.9rem;
+    color: var(--gray);
+    margin-top: 4px;
+  }
+  .logo .emoji { font-size: 2.5rem; display: block; margin-bottom: 6px; }
+
+  /* 카드 */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.15rem;
+    color: var(--dark);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 버튼 */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Jua', sans-serif;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    text-align: center;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 0 #CC4A20;
+  }
+  .btn-primary:active { box-shadow: 0 1px 0 #CC4A20; transform: translateY(3px); }
+  .btn-secondary {
+    background: var(--light-gray);
+    color: var(--dark);
+  }
+  .btn-accent {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 4px 0 #2BAF9E;
+  }
+  .btn-accent:active { box-shadow: 0 1px 0 #2BAF9E; transform: translateY(3px); }
+  .btn-fool {
+    background: var(--fool);
+    color: white;
+    box-shadow: 0 4px 0 #7C3ACA;
+  }
+  .btn-fool:active { box-shadow: 0 1px 0 #7C3ACA; transform: translateY(3px); }
+  .btn + .btn { margin-top: 10px; }
+  .btn-sm {
+    padding: 10px 16px;
+    font-size: 0.95rem;
+    border-radius: 10px;
+  }
+
+  /* 모드 선택 */
+  .mode-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .mode-card {
+    border: 3px solid var(--light-gray);
+    border-radius: 16px;
+    padding: 16px 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    background: white;
+  }
+  .mode-card.selected {
+    border-color: var(--primary);
+    background: #FFF0EA;
+  }
+  .mode-card.selected.fool-mode {
+    border-color: var(--fool);
+    background: #F5EEFF;
+  }
+  .mode-card.spy-mode { }
+  .mode-card.selected.spy-mode {
+    border-color: #1E40AF;
+    background: #EFF6FF;
+  }
+  .mode-card .mode-icon { font-size: 2rem; display: block; margin-bottom: 6px; }
+  .mode-card .mode-name { font-family: 'Jua', sans-serif; font-size: 1rem; color: var(--dark); }
+  .mode-card .mode-desc { font-size: 0.75rem; color: var(--gray); margin-top: 4px; line-height: 1.3; }
+
+  /* 카테고리 */
+  .category-big-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 0 0 20px;
+  }
+  .cat-big-btn {
+    background: white;
+    border: none;
+    border-radius: 20px;
+    padding: 28px 16px 22px;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: var(--shadow);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .cat-big-btn:active { transform: scale(0.96); box-shadow: none; }
+  .cat-big-btn .cat-big-icon { font-size: 2.8rem; display: block; margin-bottom: 10px; }
+  .cat-big-btn .cat-big-name {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.2rem;
+    color: var(--dark);
+  }
+  .cat-big-btn .cat-big-count {
+    font-size: 0.75rem;
+    color: var(--gray);
+    margin-top: 4px;
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .cat-btn {
+    border: 2.5px solid var(--light-gray);
+    border-radius: 12px;
+    padding: 12px 6px;
+    cursor: pointer;
+    text-align: center;
+    background: white;
+    transition: all 0.2s;
+    font-family: 'Nanum Gothic', sans-serif;
+  }
+  .cat-btn.selected {
+    border-color: var(--primary);
+    background: #FFF0EA;
+  }
+  .cat-btn .cat-icon { font-size: 1.5rem; display: block; }
+  .cat-btn .cat-name { font-size: 0.8rem; font-weight: 800; color: var(--dark); margin-top: 4px; }
+
+  /* 인원 설정 */
+  .player-counter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 10px 0;
+  }
+  .counter-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--light-gray);
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    font-family: 'Jua', sans-serif;
+    color: var(--dark);
+  }
+  .counter-btn:hover { background: var(--primary); color: white; }
+  .counter-display {
+    font-family: 'Jua', sans-serif;
+    font-size: 2.5rem;
+    color: var(--primary);
+    min-width: 60px;
+    text-align: center;
+  }
+
+  /* 플레이어 이름 */
+  .player-names { display: flex; flex-direction: column; gap: 10px; }
+  .player-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .player-num {
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    color: var(--primary);
+    min-width: 28px;
+    height: 28px;
+    background: #FFF0EA;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .player-input {
+    flex: 1;
+    border: 2px solid var(--light-gray);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: 'Nanum Gothic', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .player-input:focus { border-color: var(--primary); }
+
+  /* 단어 공개 화면 */
+  .reveal-container { text-align: center; padding: 10px 0; }
+  .reveal-player-name {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.6rem;
+    color: var(--dark);
+    margin-bottom: 4px;
+  }
+  .reveal-instruction {
+    font-size: 0.9rem;
+    color: var(--gray);
+    margin-bottom: 24px;
+  }
+  .word-reveal-box {
+    background: linear-gradient(135deg, #FF6B35, #FFB347);
+    border-radius: 20px;
+    padding: 30px 20px;
+    margin: 0 0 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .word-reveal-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 10px);
+  }
+  .word-reveal-box.fool-box {
+    background: linear-gradient(135deg, #A855F7, #EC4899);
+  }
+  .word-reveal-box.spy-liar-box {
+    background: linear-gradient(135deg, #1E3A5F, #374151);
+  }
+  .word-reveal-box.spy-box {
+    background: linear-gradient(135deg, #1E40AF, #3B82F6);
+  }
+  .word-label {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.85);
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .word-text {
+    font-family: 'Jua', sans-serif;
+    font-size: 2.4rem;
+    color: white;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.15);
+    position: relative;
+  }
+  .role-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-family: 'Jua', sans-serif;
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+  }
+  .role-badge.liar { background: #FFE8E0; color: var(--primary); }
+  .role-badge.fool { background: #F0E0FF; color: var(--fool); }
+  .role-badge.citizen { background: #E0F9F7; color: #2BAF9E; }
+  .role-badge.spy { background: #DBEAFE; color: #1E40AF; }
+
+  .hidden-overlay {
+    background: var(--dark);
+    border-radius: 20px;
+    padding: 30px 20px;
+    margin: 0 0 20px;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.2s;
+  }
+  .hidden-overlay:active { transform: scale(0.97); }
+  .hidden-overlay .lock-icon { font-size: 2.5rem; display: block; margin-bottom: 8px; }
+  .hidden-overlay .tap-text {
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.7);
+  }
+  .hidden-overlay .tap-hint {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.4);
+    margin-top: 4px;
+  }
+
+  /* 진행 바 */
+  .progress-bar {
+    height: 6px;
+    background: var(--light-gray);
+    border-radius: 3px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  /* 결과 화면 */
+  .result-title {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.8rem;
+    text-align: center;
+    margin: 10px 0;
+  }
+  .answer-reveal {
+    background: linear-gradient(135deg, #FF6B35, #FFB347);
+    border-radius: 20px;
+    padding: 24px;
+    text-align: center;
+    margin: 16px 0;
+  }
+  .answer-reveal .answer-label { font-size: 0.9rem; color: rgba(255,255,255,0.85); }
+  .answer-reveal .answer-pair {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .answer-flag {
+    font-size: 2.2rem;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .answer-word {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.6rem;
+    color: white;
+  }
+  .answer-vs {
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.7);
+  }
+  .liar-name {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.1rem;
+    text-align: center;
+    color: var(--primary);
+    margin: 8px 0;
+  }
+  .player-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .player-result-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--light-gray);
+    gap: 10px;
+  }
+  .player-result-row.is-liar { background: #FFE8E0; }
+  .player-result-row.is-fool { background: #F0E0FF; }
+  .player-result-row.is-spy { background: #DBEAFE; }
+  .player-result-name { font-weight: 800; flex: 1; }
+  .player-result-word { font-size: 0.9rem; color: var(--gray); }
+  .player-result-badge {
+    font-family: 'Jua', sans-serif;
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 10px;
+    background: var(--primary);
+    color: white;
+  }
+  .player-result-badge.fool { background: var(--fool); }
+
+  /* 섹션 구분 */
+  .section-divider {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--gray);
+    margin: 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-divider::before, .section-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--light-gray);
+  }
+
+  .info-box {
+    background: #FFF8E0;
+    border-left: 4px solid var(--secondary);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    color: #7A6000;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ① 카테고리 선택 화면 -->
+  <div class="screen active" id="screen-main">
+    <div class="logo">
+      <span class="emoji">🎭</span>
+      <h1>AI 라이어 게임</h1>
+      <p style="font-size:1rem; color:#aaa; margin-top:4px; font-family:'Nanum Gothic',sans-serif; font-weight:800; letter-spacing:1px;">made by Jimin K</p>
+      <p style="font-family:'Jua',sans-serif; font-size:1.4rem; color:var(--primary); margin-top:16px; letter-spacing:1px;">주제를 선택하세요 👇</p>
+    </div>
+    <div class="category-big-grid" id="category-grid"></div>
+  </div>
+
+  <!-- ①-b 모드/인원 설정 화면 -->
+  <div class="screen" id="screen-setup">
+    <div class="logo">
+      <span class="emoji" id="setup-cat-icon"></span>
+      <h1 id="setup-cat-name" style="font-size:2rem;"></h1>
+      <p class="subtitle">모드와 인원을 선택해주세요</p>
+    </div>
+    <div class="card">
+      <div class="card-title">🎮 게임 모드</div>
+      <div class="mode-cards">
+        <div class="mode-card selected" data-mode="liar" onclick="selectMode('liar',this)">
+          <span class="mode-icon">🕵️</span>
+          <div class="mode-name">라이어</div>
+          <div class="mode-desc">자신이 라이어임을 알고 속임</div>
+        </div>
+        <div class="mode-card fool-mode" data-mode="fool" onclick="selectMode('fool',this)">
+          <span class="mode-icon">😵</span>
+          <div class="mode-name">풀(바보)</div>
+          <div class="mode-desc">자신이 틀린 단어인지 모르고 설명</div>
+        </div>
+        <div class="mode-card spy-mode" data-mode="spy" onclick="selectMode('spy',this)">
+          <span class="mode-icon">🔵</span>
+          <div class="mode-name">스파이</div>
+          <div class="mode-desc">라이어는 단어 없음, 스파이가 도와줌</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">👨‍👩‍👧‍👦 참여 인원</div>
+      <div class="player-counter">
+        <button class="counter-btn" onclick="changeCount(-1)">−</button>
+        <div class="counter-display" id="player-count-display">4</div>
+        <button class="counter-btn" onclick="changeCount(1)">+</button>
+      </div>
+      <p style="text-align:center; font-size:0.85rem; color:var(--gray); margin-top:4px;">최소 3명 ~ 최대 10명</p>
+    </div>
+    <button class="btn btn-primary" onclick="startGameDirect()">🎲 게임 시작!</button>
+    <button class="btn btn-secondary" style="margin-top:10px;" onclick="goScreen('screen-main')">← 주제 다시 선택</button>
+  </div>
+
+  <!-- ② 단어 공개 화면 -->
+  <div class="screen" id="screen-reveal">
+    <div class="progress-bar"><div class="progress-fill" id="reveal-progress"></div></div>
+    <div class="reveal-container">
+      <div class="reveal-player-name" id="reveal-player-name"></div>
+      <div class="reveal-instruction">화면을 터치해서 단어를 확인하세요</div>
+
+      <div class="hidden-overlay" id="hidden-overlay" onclick="showWord()">
+        <span class="lock-icon">🔒</span>
+        <div class="tap-text">터치하여 확인</div>
+        <div class="tap-hint">다른 사람은 보지 마세요!</div>
+      </div>
+
+      <div id="word-box-area" style="display:none;">
+        <div class="role-badge" id="role-badge"></div>
+        <div class="word-reveal-box" id="word-reveal-box">
+          <div class="word-label" id="word-label"></div>
+          <div class="word-text" id="word-text"></div>
+        </div>
+        <button class="btn btn-accent" onclick="nextPlayer()">확인했어요 ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③-b 게임 스타트 화면 -->
+  <div class="screen" id="screen-gamestart">
+    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:80vh; text-align:center; padding:20px;">
+      <div style="font-size:5rem; margin-bottom:20px; animation: pulse 1.5s infinite;">🎭</div>
+      <h1 style="font-family:'Jua',sans-serif; font-size:2.4rem; color:var(--primary); text-shadow:3px 3px 0 #FFD4C0; margin-bottom:12px;">모두 준비됐나요?</h1>
+      <p style="font-size:1rem; color:var(--gray); margin-bottom:40px; line-height:1.6;">
+        단어를 확인했다면<br>이제 게임을 시작해요!
+      </p>
+      <button class="btn btn-primary" style="font-size:1.3rem; padding:20px; border-radius:20px; letter-spacing:1px;" onclick="showResult()">
+        🚀 게임 스타트!
+      </button>
+    </div>
+  </div>
+
+  <!-- ④ 결과 화면 -->
+  <div class="screen" id="screen-result">
+    <div style="text-align:center; padding: 20px 0 10px;">
+      <span style="font-size:3rem;">🎉</span>
+      <div class="result-title">정답 공개!</div>
+    </div>
+    <div class="answer-reveal" id="answer-reveal-box">
+      <div class="answer-label">이번 라운드 단어</div>
+      <div class="answer-pair">
+        <div>
+          <div class="answer-flag" id="ans-citizen-flag"></div>
+          <div class="answer-word" id="ans-citizen-word"></div>
+        </div>
+        <div class="answer-vs">vs</div>
+        <div>
+          <div class="answer-flag" id="ans-special-flag"></div>
+          <div class="answer-word" id="ans-special-word"></div>
+        </div>
+      </div>
+    </div>
+    <div class="liar-name" id="liar-name-reveal"></div>
+    <div class="card">
+      <div class="card-title">📋 플레이어 정보</div>
+      <div class="player-list" id="result-player-list"></div>
+    </div>
+    <button class="btn btn-primary" onclick="goScreen('screen-main')">🔄 다시 하기</button>
+    <button class="btn btn-secondary" style="margin-top:10px;" onclick="replayRound()">같은 설정으로 한판 더</button>
+  </div>
+
+  <!-- 플레이 카운터 -->
+  <div style="text-align:center; padding: 16px 16px 0;">
+    <div style="display:inline-flex; align-items:center; gap:8px;
+      background:#555; border-radius:20px; overflow:hidden; font-family:sans-serif; font-size:0.8rem;">
+      <span style="background:#555; color:white; padding:5px 10px;">🎮 Total Play</span>
+      <span id="play-count-badge" style="background:#FF6B35; color:white; padding:5px 12px; font-weight:bold;">0</span>
+    </div>
+  </div>
+
+  <!-- 하단 연락처 -->
+  <div style="text-align:center; padding: 30px 16px 20px; border-top: 1px solid #F0EDE8; margin-top: 10px;">
+    <p style="font-size:0.8rem; color:#bbb; font-family:'Nanum Gothic',sans-serif; line-height:1.8;">
+      🐛 버그 신고 및 DB 업데이트 요청<br>
+      <a href="mailto:letter2jimin@naver.com" style="color:var(--primary); font-weight:800; text-decoration:none; font-size:0.9rem;">
+        letter2jimin@naver.com
+      </a>
+    </p>
+  </div>
+
+</div>
+
+<script>
+
+// ===== 국기 이모지 =====
+const FLAGS = {
+  '한국':'🇰🇷','일본':'🇯🇵','중국':'🇨🇳','대만':'🇹🇼','몽골':'🇲🇳',
+  '미국':'🇺🇸','캐나다':'🇨🇦','멕시코':'🇲🇽','쿠바':'🇨🇺',
+  '프랑스':'🇫🇷','이탈리아':'🇮🇹','독일':'🇩🇪','오스트리아':'🇦🇹',
+  '스페인':'🇪🇸','포르투갈':'🇵🇹','영국':'🇬🇧','아일랜드':'🇮🇪',
+  '아이슬란드':'🇮🇸','네덜란드':'🇳🇱','벨기에':'🇧🇪',
+  '스웨덴':'🇸🇪','덴마크':'🇩🇰','노르웨이':'🇳🇴','핀란드':'🇫🇮',
+  '스위스':'🇨🇭','그리스':'🇬🇷','튀르키예':'🇹🇷',
+  '체코':'🇨🇿','폴란드':'🇵🇱','루마니아':'🇷🇴','불가리아':'🇧🇬',
+  '크로아티아':'🇭🇷','슬로베니아':'🇸🇮','슬로바키아':'🇸🇰',
+  '모나코':'🇲🇨','바티칸':'🇻🇦','오스트레일리아':'🇦🇺',
+  '브라질':'🇧🇷','아르헨티나':'🇦🇷','칠레':'🇨🇱','페루':'🇵🇪',
+  '콜롬비아':'🇨🇴','베네수엘라':'🇻🇪','볼리비아':'🇧🇴','에콰도르':'🇪🇨',
+  '우루과이':'🇺🇾','파라과이':'🇵🇾',
+  '인도':'🇮🇳','파키스탄':'🇵🇰','방글라데시':'🇧🇩',
+  '베트남':'🇻🇳','태국':'🇹🇭','인도네시아':'🇮🇩','필리핀':'🇵🇭',
+  '말레이시아':'🇲🇾','싱가포르':'🇸🇬','캄보디아':'🇰🇭','라오스':'🇱🇦',
+  '우즈베키스탄':'🇺🇿','카자흐스탄':'🇰🇿',
+  '호주':'🇦🇺','뉴질랜드':'🇳🇿',
+  '이란':'🇮🇷','이라크':'🇮🇶','이스라엘':'🇮🇱','사우디아라비아':'🇸🇦',
+  '예멘':'🇾🇪','오만':'🇴🇲','쿠웨이트':'🇰🇼','아랍에미리트':'🇦🇪',
+  '레바논':'🇱🇧','시리아':'🇸🇾','카타르':'🇶🇦','바레인':'🇧🇭',
+  '이집트':'🇪🇬','리비아':'🇱🇾','모로코':'🇲🇦','알제리':'🇩🇿',
+  '나이지리아':'🇳🇬','케냐':'🇰🇪','탄자니아':'🇹🇿',
+  '에티오피아':'🇪🇹','소말리아':'🇸🇴',
+  고양시: {
+    icon: '🏙️',
+    pairs: [
+      ['최성','이재준'],['이동환','민경선'],['최성','이동환'],
+      ['정민경','권용재'],['이승재','강경구'],
+      ['신영호','이재복'],['김영식','김운남'],
+      ['서병하','명재성'],['김미수','송규근'],['김미수','김운남'],
+      ['행정지원과','인적자원과'],['언론홍보담당관','소통협치담당관'],
+      ['고양동','관산동'],['능곡동','행주동'],
+      ['풍동','식사동'],['대화마을','가좌마을'],
+      ['호수공원','문화광장'],['문화광장','아람누리'],
+      ['어울림누리','아람누리'],['라페스타','웨스턴돔'],
+      ['원마운트','아쿠아플라넷'],
+      ['행주산성','서삼릉'],['서오릉','행주산성'],
+      ['스타필드','이케아'],['스타필드','코스트코'],
+      ['킨텍스','고양종합운동장'],['고양종합운동장','고양체육관'],
+      ['대곡역','행신역'],['킨텍스역','대곡역'],
+      ['중부대','항공대'],
+    ]
+  }
+};
+
+function getFlag(country) {
+  return FLAGS[country] || '🏳️';
+}
+
+// ===== 데이터 =====
+const CATEGORIES = {
+  국가: {
+    icon: '🌍',
+    pairs: [
+      ['일본','중국','몽골','대만'],
+      ['이란','이라크','사우디아라비아'],
+      ['아르헨티나','칠레'],
+      ['우루과이','파라과이','칠레'],
+      ['이스라엘','이란','이라크'],
+      ['이탈리아','그리스','튀르키예'],
+      ['독일','오스트리아'],
+      ['스위스','이탈리아'],
+      ['네덜란드','벨기에'],
+      ['네덜란드','덴마크'],
+      ['스웨덴','덴마크','노르웨이','핀란드'],
+      ['인도네시아','필리핀'],
+      ['우즈베키스탄','우크라이나','카자흐스탄'],
+      ['스페인','포르투갈'],
+      ['체코','폴란드'],
+      ['아일랜드','아이슬란드'],
+      ['루마니아','체코'],
+      ['예멘','오만'],
+      ['쿠웨이트','아랍에미리트'],
+      ['레바논','이집트','리비아'],
+      ['나이지리아','케냐','탄자니아'],
+      ['에티오피아','소말리아'],
+      ['페루','칠레'],
+      ['멕시코','쿠바'],
+      ['베네수엘라','콜롬비아'],
+      ['베트남','인도네시아'],
+      ['볼리비아','에콰도르'],
+      ['싱가포르','말레이시아'],
+      ['영국','프랑스','독일'],
+      ['네덜란드','벨기에','룩셈부르크'],
+      ['일본','북한','중국'],
+      ['슬로바키아','슬로베니아'],
+      ['스웨덴','스위스'],
+      ['오스트리아','오스트레일리아','뉴질랜드'],
+      ['캄보디아','라오스','미얀마'],
+      ['말레이시아','싱가포르','미얀마'],
+      ['모나코','바티칸'],
+      ['크로아티아','슬로베니아'],
+      ['루마니아','불가리아'],
+      ['방글라데시','인도','인도네시아'],
+      ['태국','베트남'],
+      ['베트남','캄보디아','인도네시아'],
+      ['모로코','모나코'],
+      ['네팔','부탄'],
+      ['영국','독일','네덜란드'],
+      ['이탈리아','스페인','네덜란드'],
+      ['프랑스','이탈리아'],
+      ['독일','러시아'],
+      ['핀란드','스웨덴'],
+      ['체코','폴란드'],
+      ['크로아티아','슬로베니아'],
+      ['사우디아라비아','쿠웨이트','UAE'],
+    ]
+  },
+  음식: {
+    icon: '🍽️',
+    pairs: [
+      ['젤라또','아이스크림'],
+      ['라면','우동'],
+      ['라면','소바'],
+      ['우동','소바'],
+      ['김밥','스시'],
+      ['스시','회'],
+      ['팬케이크','크레페'],
+      ['와플','팬케이크','카스테라'],
+      ['자장면','짬뽕','우동'],
+      ['쌀국수','우동','잔치국수'],
+      ['비빔밥','돌솥비빔밥','회덮밥'],
+      ['돈까스','규동'],
+      ['팬케이크','브라우니'],
+      ['젤라또','셔벗'],
+      ['아이스크림','셔벗'],
+      ['냉면','막국수'],
+      ['삼겹살','보쌈'],
+      ['만두','딤섬'],
+      ['탕수육','깐풍기'],
+      ['탕수육','칠리새우'],
+      ['칠리새우','크림새우'],
+      ['돈카츠','카레'],
+      ['잡채','막국수'],
+      ['냉면','잡채'],
+      ['피자','파스타'],
+      ['마카롱','크로와상'],
+      ['타코','나초'],
+      ['피자','리조또','파스타','라자냐'],
+      ['티라미수','마카롱'],
+      ['김치볶음밥','비빔밥'],
+      ['육회비빔밥','돌솥비빔밥'],
+      ['김치찌개','된장찌개','순두부찌개'],
+      ['군만두','만둣국','물만두'],
+      ['물냉면','비빔냉면'],
+      ['만둣국','칼국수'],
+      ['김치전','해물파전'],
+      ['미역국','뼈해장국'],
+      ['두부김치','골뱅이소면'],
+      ['설렁탕','갈비탕','매운탕'],
+      ['삼겹살','항정살','양념갈비'],
+      ['비빔면','쫄면','비빔냉면'],
+      ['김치전','육전','해물파전'],
+      ['라면','메밀국수'],
+      ['미역국','육개장','순댓국'],
+      ['떡볶이','라면','김밥'],
+      ['잔치국수','콩국수','비빔국수'],
+      ['만둣국','떡국','칼국수'],
+      ['갈비찜','아귀찜'],
+      ['간장게장','장조림'],
+      ['보쌈','족발'],
+      ['마파두부','동파육'],
+      ['비빔밥','회덮밥'],
+      ['감바스','파에야','하몽'],
+      ['에스카르고','푸아그라','밀푀유'],
+      ['마카롱','마들렌'],
+      ['오믈라이스','오믈렛'],
+      ['피시앤칩스','슈바인학센'],
+      ['꼼장어','쭈꾸미','장어구이'],
+      ['오징어','한치','낙지','문어'],
+      ['케밥','토르티야'],
+      ['에스카르고','골뱅이무침'],
+      ['떡볶이','짜장면','불닭볶음면'],
+      ['타코','브리또','케사디야'],
+      ['양꼬치','양갈비','허르헉'],
+      ['LA갈비','양념갈비','불고기'],
+      ['와플','크로와상','크로플'],
+      ['푸딩','당고','마카롱'],
+      ['와플','티라미수','크로와상'],
+      ['약과','인절미','송편'],
+      ['케밥','카이막'],
+      ['삼각김밥','주먹밥'],
+      ['햄버거','샌드위치','핫도그'],
+      ['트러플','캐비아','푸아그라'],
+      ['마라탕','훠궈','마파두부'],
+    ]
+  },
+  위인: {
+    icon: '👑',
+    pairs: [
+      ['뉴턴','아인슈타인','오일러'],
+      ['바흐','베토벤','모차르트'],
+      ['에디슨','니콜라테슬라','노벨'],
+      ['아리스토텔레스','플라톤','소크라테스'],
+      ['마틴루터','칼뱅'],
+      ['나폴레옹','줄리어스시저','알렉산더대왕'],
+      ['나폴레옹','징기스칸','알렉산더대왕'],
+      ['반고흐','피카소'],
+      ['반고흐','고갱'],
+      ['갈릴레이','코페르니쿠스'],
+      ['다윈','갈릴레이'],
+      ['모네','마네'],
+      ['이이','이황'],
+      ['강감찬','을지문덕'],
+      ['김구','이승만'],
+      ['안중근','안창호','김구'],
+      ['정도전','한명회'],
+      ['이성계','이순신','강감찬'],
+      ['세종','정조','영조'],
+      ['이성계','이방원','수양대군'],
+      ['전두환','노태우'],
+      ['이명박','박근혜','윤석열'],
+      ['김대중','김영삼','노무현'],
+      ['노무현','문재인','이재명'],
+      ['안창호','김구','안중근','윤봉길'],
+      ['김좌진','안중근'],
+      ['장영실','정약용'],
+      ['갈릴레오','미켈란젤로'],
+      ['레오나르도다빈치','미켈란젤로'],
+      ['이토히로부미','도요토미히데요시'],
+      ['도요토미히데요시','도쿠가와이에야스'],
+      ['박찬호','손흥민'],
+      ['손흥민','오타니'],
+      ['오타니','이치로'],
+      ['손흥민','박지성','차범근'],
+      ['주몽','박혁거세'],
+      ['김유신','계백','을지문덕','연개소문'],
+      ['최영','이성계'],
+      ['권율','이순신'],
+      ['왕건','궁예','동명성왕'],
+      ['이황','황희','맹사성'],
+      ['김홍도','정선','신윤복','김정호'],
+      ['궁예','견훤','왕건'],
+      ['광개토대왕','근초고왕','진흥왕','장수왕'],
+      ['최영','정몽주'],
+      ['이순신','강감찬','권율'],
+      ['윤동주','김소월','이육사','한용운'],
+      ['마리퀴리','파스퇴르'],
+      ['트럼프','오바마'],
+      ['트럼프','조지부시'],
+      ['링컨','케네디','조지워싱턴'],
+      ['허준','슈바이처'],
+      ['히틀러','도요토미히데요시'],
+      ['나폴레옹','히틀러'],
+      ['히틀러','트럼프'],
+      ['일론머스크','빌게이츠'],
+      ['마하트마간디','석가모니'],
+      ['간디','공자'],
+      ['공자','맹자'],
+      ['안데르센','월트디즈니'],
+      ['안데르센','조앤롤링'],
+      ['조앤롤링','월트디즈니'],
+      ['간디','마더테레사'],
+      ['리오넬메시','호날두'],
+      ['메시','펠레'],
+      ['펠레','마라도나'],
+      ['마라도나','메시'],
+      ['조지워싱턴','링컨'],
+      ['간디','마틴루터킹'],
+      ['나폴레옹','더글라스맥아더','아이젠하워'],
+      ['마더테레사','헬렌켈러'],
+      ['알프레드노벨','에디슨'],
+      ['스티브잡스','에디슨'],
+      ['레오나르도다빈치','로댕'],
+      ['미야자키하야오','안데르센'],
+      ['미야자키하야오','월트디즈니'],
+      ['마이클조던','리오넬메시'],
+      ['스티븐스필버그','월트디즈니'],
+      ['마이클잭슨','비틀즈','프레디머큐리'],
+      ['미야자키하야오','스티븐스필버그'],
+      ['콜럼버스','마젤란','아문센','마르코폴로'],
+      ['넬슨만델라','간디','마더테레사'],
+      ['앤드류카네기','노벨','록펠러'],
+    ]
+  },
+  동물: {
+    icon: '🦁',
+    pairs: [
+      ['코알라','캥거루','쿼카','웜뱃','오리너구리'],
+      ['퓨마','치타','표범','재규어'],
+      ['햄스터','토끼','기니피그'],
+      ['문어','오징어','낙지'],
+      ['갑오징어','한치','쭈꾸미'],
+      ['사막여우','미어캣','북극여우'],
+      ['앵무새','구관조','부엉이','올빼미'],
+      ['엘리게이터','크로커다일','코모도왕도마뱀'],
+      ['독수리','매','솔개'],
+      ['타조','칠면조','에뮤'],
+      ['하마','코뿔소','버펄로'],
+      ['라마','알파카','낙타'],
+      ['카피바라','햄스터','기니피그','마멋'],
+      ['고슴도치','호저'],
+      ['족제비','삵','담비'],
+      ['도마뱀','카멜레온','이구아나'],
+      ['캥거루','코알라','쿼카'],
+      ['원숭이','침팬지','고릴라','오랑우탄'],
+      ['래서팬더','라쿤','너구리'],
+      ['라쿤','너구리','담비'],
+      ['북극곰','불곰','반달가슴곰'],
+      ['치타','재규어','퓨마','늑대','삵'],
+      ['펠리컨','황새','두루미','플라밍고'],
+      ['해달','수달','비버'],
+      ['몽구스','벌꿀오소리','족제비'],
+      ['바다표범','바다사자','바다코끼리','물개'],
+      ['순록','사슴','무스','버팔로'],
+      ['코요테','늑대','여우','하이에나'],
+      ['노루','고라니','사슴'],
+      ['나귀','당나귀','노새'],
+    ]
+  },
+  연예인: {
+    icon: '🌟',
+    pairs: [
+      ['레오나르도디카프리오','브래드피트','톰크루즈','맷데이먼'],
+      ['라이언고슬링','라이언레이놀즈'],
+      ['조니뎁','휴잭맨','로버트다우니주니어'],
+      ['제이슨스타뎀','드웨인존슨','윌스미스'],
+      ['베네딕트컴버배치','로버트다우니주니어','마크러팔로','라이언레이놀즈'],
+      ['크리스에반스','크리스헴스워스','크리스프랫'],
+      ['엠마왓슨','엠마스톤','나탈리포트만','제니퍼로렌스','스칼렛요한슨'],
+      ['티모시샬라메','톰홀랜드'],
+      ['젠데이아','앤해서웨이','엠마왓슨'],
+      ['테일러스위프트','빌리아일리시','아리아나그란데'],
+      ['저스틴비버','브루노마스'],
+      ['아이유','태연','윤아'],
+      ['장원영','안유진','카리나'],
+      ['르세라핌사쿠라','르세라핌카즈하'],
+      ['정국','RM','BTS지민','BTS진','제이홉','슈가','뷔'],
+      ['송강호','최민식','설경구'],
+      ['임영웅','이찬원','영탁','정동원'],
+      ['정우성','강동원','조인성'],
+      ['원빈','현빈','고수','공유'],
+      ['이민호','이동욱','송중기','박서준','이종석'],
+      ['유해진','류승룡','하정우'],
+      ['황정민','김윤석','이병헌'],
+      ['송강','변우석','남주혁','박보검'],
+      ['김지원','김고은','배수지'],
+      ['임윤아','고윤정','김태리'],
+      ['리오넬메시','크리스티아누호날두','네이마르'],
+      ['음바페','홀란드','해리케인'],
+      ['마이클조던','코비브라이언트','르브론제임스'],
+      ['박찬호','류현진','추신수'],
+      ['강호동','추성훈','김동현'],
+      ['페이커','임요환','이세돌'],
+      ['김연아','김연경','안세영'],
+      ['봉준호','박찬욱','장항준'],
+      ['유재석','강호동','전현무','김성주'],
+      ['장윤정','송가인','홍진영'],
+      ['박진영','이수만','양현석'],
+      ['이수지','정이랑','엄지윤'],
+      ['김원훈','김민교','권혁수','정상훈'],
+      ['문상훈','침착맨','유병재'],
+      ['주현영','지예은','윤가이','김아영'],
+      ['양상국','허경환','주우재'],
+      ['악뮤','잔나비','혁오밴드','10cm'],
+      ['정승환','폴킴','로이킴'],
+      ['장범준','장기하'],
+      ['이무진','성시경','규현'],
+      ['볼빨간사춘기','다비치'],
+      ['스텔라장','안예은'],
+      ['나영석','김태호'],
+      ['이영지','안유진','미미','이은지'],
+      ['김희철','규현','김종국','탁재훈'],
+      ['유재석','하하','정준하'],
+      ['유재석','지석진','김종국'],
+    ]
+  },
+  '시사/상식': {
+    icon: '💡',
+    pairs: [
+      ['구글','애플','마이크로소프트'],
+      ['구글','네이버','마이크로소프트'],
+      ['쿠팡','네이버','카카오'],
+      ['삼성전자','하이닉스','엔비디아'],
+      ['비트코인','이더리움','ETF'],
+      ['테슬라','현대자동차','도요타'],
+      ['유튜브','틱톡','인스타그램'],
+      ['스타벅스','이디야','메가커피'],
+      ['플레이스테이션','닌텐도스위치','닌텐도위'],
+      ['에스프레소','아메리카노','카페라떼','비엔나커피','아포가토'],
+      ['해리포터','반지의제왕','나니아연대기','신비한동물사전'],
+      ['하울의움직이는성','이웃집토토로','센과치히로의행방불명'],
+      ['오징어게임','케이팝데몬헌터스'],
+      ['바이킹','켈트','게르만'],
+      ['히틀러','무솔리니','스탈린'],
+      ['백악관','크렘린','버킹엄궁'],
+      ['넷플릭스','디즈니플러스','티빙'],
+      ['맥도날드','버거킹','롯데리아','맘스터치'],
+      ['챗지피티','제미나이','클로드'],
+      ['블루투스','와이파이','NFC'],
+      ['워렌버핏','짐로저스','조지소로스'],
+      ['흑사병','코로나19','콜레라'],
+      ['카카오톡','텔레그램','디스코드'],
+      ['UN','나토','EU'],
+      ['UN','유네스코','WTO'],
+      ['나이키','아디다스','푸마'],
+      ['홍길동','임꺽정','전우치'],
+      ['맨체스터유나이티드','토트넘','아스날','맨체스터시티'],
+      ['FC바르셀로나','레알마드리드','바이에른뮌헨','파리생제르맹'],
+      ['USB','SD카드','외장하드'],
+      ['에펠탑','개선문','자유의여신상'],
+      ['DNA','RNA','단백질'],
+      ['원자','분자','양성자'],
+      ['석굴암','불국사','황룡사9층목탑'],
+      ['미분','적분','로그함수'],
+      ['확률','통계','경우의수'],
+      ['WTO','IMF','세계은행'],
+      ['포켓몬스터','피카츄','티니핑'],
+      ['MBTI','IQ테스트','밸런스게임'],
+      ['황허문명','메소포타미아문명','이집트문명','인더스문명'],
+      ['고비사막','파미르고원','실크로드','히말라야'],
+      ['빠니보틀','곽튜브','희철리즘'],
+      ['드론','로봇','피지컬AI'],
+      ['트럼프','푸틴','시진핑','김정은'],
+      ['푸틴','젤렌스키'],
+      ['코타키나발루','하와이','괌','칸쿤'],
+      ['사해','홍해','지중해','카스피해'],
+      ['파나마운하','수에즈운하','호르무즈해협','걸프만'],
+      ['문화대혁명','천안문사태','분서갱유'],
+      ['홀로코스트','마루타생체실험','관동대학살'],
+      ['나스닥','코스닥','코스피'],
+      ['나스닥','S&P500','다우존스지수'],
+      ['가미카제','진주만공습','미드웨이해전','동귀어진'],
+      ['한니발','알렉산더','나폴레옹'],
+      ['라푼젤','모아나','인어공주','자스민','엘사'],
+      ['포에니전쟁','페르시아전쟁','펠로폰네소스전쟁','트로이전쟁'],
+      ['강태공','제갈량','정도전'],
+      ['탈무드','채근담'],
+      ['손자병법','삼십육계'],
+      ['반간계','고육계','연환계','공성계'],
+      ['명심보감','토정비결','동의보감'],
+      ['아테나','아프로디테','아르테미스'],
+      ['알고리즘','빅데이터','블록체인'],
+      ['스톡홀름증후군','가스라이팅','리마증후군'],
+      ['피타고라스정리','오일러의공식','플레밍왼손법칙','만유인력법칙'],
+      ['밴드왜건효과','플라시보효과','피그말리온효과'],
+      ['죄수의딜레마','공유지의비극','그레셤의법칙'],
+      ['베블렌효과','에펠탑효과','갈라파고스효과'],
+      ['상대성이론','양자역학','열역학법칙'],
+    ]
+  },
+  역사: {
+    icon: '🏛️',
+    pairs: [
+      ['청나라','명나라','원나라'],
+      ['당나라','원나라','한나라'],
+      ['잉카','아즈텍','마야문명'],
+      ['갑오개혁','을미사변','을사조약'],
+      ['십자군전쟁','백년전쟁','장미전쟁'],
+      ['미국독립전쟁','남북전쟁'],
+      ['임진왜란','병자호란','정유재란'],
+      ['청교도혁명','프랑스혁명','명예혁명'],
+      ['아편전쟁','청일전쟁','러일전쟁'],
+      ['르네상스','산업혁명','종교개혁'],
+      ['흑사병','천연두','코로나19'],
+      ['3.1운동','동학농민운동','광주민주화항쟁'],
+      ['동학농민운동','갑신정변','3.1운동'],
+      ['비잔틴제국','오스만제국','십자군전쟁'],
+      ['진주만공습','노르망디상륙작전','인천상륙작전'],
+      ['4.19혁명','5.16쿠데타','12.12사태'],
+      ['4.19혁명','5.18민주화운동','6월민주항쟁'],
+      ['병인양요','신미양요','임오군란'],
+      ['강화도조약','조미수호통상조약','갑신정변'],
+      ['황허문명','메소포타미아문명','이집트문명','인더스문명'],
+      ['삼전도굴욕','삼별초항쟁','위화도회군'],
+      ['포에니전쟁','페르시아전쟁','펠로폰네소스전쟁','트로이전쟁'],
+      ['문화대혁명','천안문사태','분서갱유'],
+      ['한명회','정도전'],
+    ]
+  },
+  고양시: {
+    icon: '🏙️',
+    pairs: [
+      ['최성','이재준'],['이동환','민경선'],['최성','이동환'],
+      ['정민경','권용재'],['이승재','강경구'],
+      ['신영호','이재복'],['김영식','김운남'],
+      ['서병하','명재성'],['김미수','송규근'],['김미수','김운남'],
+      ['행정지원과','인적자원과'],['언론홍보담당관','소통협치담당관'],
+      ['고양동','관산동'],['능곡동','행주동'],
+      ['풍동','식사동'],['대화마을','가좌마을'],
+      ['호수공원','문화광장'],['문화광장','아람누리'],
+      ['어울림누리','아람누리'],['라페스타','웨스턴돔'],
+      ['원마운트','아쿠아플라넷'],
+      ['행주산성','서삼릉'],['서오릉','행주산성'],
+      ['스타필드','이케아'],['스타필드','코스트코'],
+      ['킨텍스','고양종합운동장'],['고양종합운동장','고양체육관'],
+      ['대곡역','행신역'],['킨텍스역','대곡역'],
+      ['중부대','항공대'],
+    ]
+  },
+  김가네: {
+    icon: '😄',
+    pairs: [
+      ['김풍','손종원'],
+      ['김풍','샘킴'],
+      ['샘킴','정호영'],
+      ['정호영','최현석'],
+      ['최현석','손종원'],
+      ['이연복','김풍'],
+      ['김성주','안정환','안성재'],
+      ['윤남노','박은영','권성준'],
+      ['권성준','최강록'],
+      ['최강록','정호영'],
+      ['박은영','정지선'],
+      ['이연복','정지선','여경래'],
+      ['호시','우지'],
+      ['에스쿱스','윤정한','조슈아'],
+      ['조슈아','디에잇','준','버논'],
+      ['부승관','호시','도겸'],
+      ['부승관','디노','버논'],
+      ['우지','민규','원우'],
+      ['원우','민규','버논'],
+      ['장영실','에디슨'],
+      ['오합지졸','오비이락'],
+      ['어부지리','방휼지쟁'],
+      ['목불식정','일자무식'],
+      ['각주구검','수주대토'],
+      ['양두구육','구밀복검','면종복배'],
+      ['우공이산','수불석권'],
+      ['근묵자흑','근주자적'],
+      ['동량지재','자강두천'],
+      ['죽마고우','관포지교'],
+      ['계륵','진퇴양난'],
+      ['지식해적단','김동희세계관','교양만두'],
+      ['고잉세븐틴','런닝맨','무한도전'],
+      ['미스터비스트','김동희세계관'],
+      ['궤도','미미미누'],
+      ['김풍','침착맨'],
+      ['김풍','최현석'],
+      ['이창섭','미미미누','워크맨'],
+      ['냉장고를부탁해','이혼숙려캠프','고잉세븐틴','미미미누'],
+      ['데이식스','엔플라잉','루시'],
+      ['MBTI','IQ테스트','밸런스게임'],
+      ['김재만','장익심','이요한','김승일'],
+      ['아담','노아'],
+      ['가인','아벨'],
+      ['베들레헴','나사렛'],
+      ['갈릴리','사마리아'],
+      ['시내산','시온산'],
+      ['에덴동산','겟세마네동산'],
+      ['방주','언약궤'],
+      ['바울','사울'],
+      ['도마','니고데모','나사로'],
+      ['마태','마가','누가'],
+      ['요셉','야곱','다니엘'],
+      ['에레미야','느헤미야','이사야'],
+      ['모세','여호수아','갈렙'],
+      ['여호수아','갈렙','다윗'],
+      ['에레미야','에스겔'],
+      ['에스더','룻'],
+      ['룻','롯','욥'],
+      ['가브리엘','미카엘'],
+      ['사도요한','세례요한','야고보'],
+      ['바나바','바울','디모데','누가'],
+      ['바디매오','삭개오','마태'],
+      ['갈릴리','사마리아','가나안'],
+      ['시내산','감람산','호렙산','갈멜산'],
+      ['가브리엘','루시퍼'],
+      ['사사','선지자','제사장'],
+      ['꾸준tv','체코제','영알남','빠니보틀','희철리즘'],
+      ['괌','나트랑'],
+      ['푸켓','경주'],
+      ['삼손','퓨어바닐라쿠키','크리퍼'],
+      ['엘사','바넬로피','모아나'],
+      ['라푼젤','모아나','자스민','엘사'],
+      ['스네이프','덤블도어','맥고나걸','시리우스블랙','해그리드'],
+      ['헤르미온느','지니위즐리','루나러브굿'],
+      ['론위즐리','드레이코말포이','네빌롱바텀','세드릭디고리'],
+      ['볼드모트','톰리들','피터페티그루'],
+      ['주토피아','주먹왕랄프','모아나','알라딘','패딩턴'],
+      ['아테나','아프로디테','아르테미스'],
+    ]
+  }
+};
+
+function getFlag(country) {
+  return FLAGS[country] || '🏳️';
+}
+
+// ===== 데이터 =====
+
+// ===== 상태 =====
+let state = {
+  mode: 'liar',
+  category: null,
+  playerCount: 4,
+  players: [],
+  assignments: [], // {name, word, role: 'citizen'|'liar'|'fool'}
+  currentReveal: 0,
+  wordPair: null,
+};
+
+// ===== 카테고리 렌더 =====
+function renderCategories() {
+  const grid = document.getElementById('category-grid');
+  grid.innerHTML = '';
+  Object.entries(CATEGORIES).forEach(([name, data]) => {
+    const btn = document.createElement('div');
+    btn.className = 'cat-big-btn';
+    btn.innerHTML = `
+      <span class="cat-big-icon">${data.icon}</span>
+      <div class="cat-big-name">${name}</div>
+      <div class="cat-big-count">${data.pairs.length}가지 주제</div>
+    `;
+    btn.onclick = () => {
+      state.category = name;
+      document.getElementById('setup-cat-icon').textContent = data.icon;
+      document.getElementById('setup-cat-name').textContent = name;
+      // 모드 선택 초기화
+      document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+      document.querySelector('.mode-card[data-mode="liar"]').classList.add('selected');
+      state.mode = 'liar';
+      goScreen('screen-setup');
+    };
+    grid.appendChild(btn);
+  });
+}
+
+// ===== 모드 선택 =====
+function selectMode(mode, el) {
+  state.mode = mode;
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ===== 인원 =====
+let playerCount = 4;
+function changeCount(delta) {
+  playerCount = Math.max(3, Math.min(10, playerCount + delta));
+  document.getElementById('player-count-display').textContent = playerCount;
+  state.playerCount = playerCount;
+}
+
+// ===== 직접 시작 (이름 없이) =====
+function startGameDirect() {
+  if (!state.category) { alert('카테고리를 선택해주세요!'); return; }
+  state.playerCount = playerCount;
+  state.players = Array.from({length: playerCount}, (_, i) => `${i+1}번`);
+
+  const pairs = CATEGORIES[state.category].pairs;
+  const picked = pairs[Math.floor(Math.random() * pairs.length)];
+  // 묶음이 2개 초과면 그 안에서 랜덤으로 2개 선택
+  let citizenWord, specialWord;
+  if (picked.length > 2) {
+    const shuffled = [...picked].sort(() => Math.random() - 0.5);
+    citizenWord = shuffled[0];
+    specialWord = shuffled[1];
+  } else {
+    citizenWord = picked[0];
+    specialWord = picked[1];
+  }
+  state.wordPair = [citizenWord, specialWord];
+
+  // 스파이 모드: 라이어 1명 + 스파이 1명 (3명 이상)
+  if (state.mode === 'spy' && state.playerCount < 3) {
+    alert('스파이 모드는 3명 이상부터 가능해요!'); return;
+  }
+
+  const shuffledIdx = Array.from({length: state.playerCount}, (_, i) => i)
+    .sort(() => Math.random() - 0.5);
+  const liarIdx = shuffledIdx[0];
+  const spyIdx = state.mode === 'spy' ? shuffledIdx[1] : -1;
+
+  state.assignments = state.players.map((name, i) => {
+    if (i === liarIdx) {
+      return {
+        name,
+        word: state.mode === 'spy' ? '???' : state.wordPair[1],
+        role: state.mode === 'fool' ? 'fool' : 'liar',
+      };
+    } else if (i === spyIdx) {
+      return { name, word: state.wordPair[0], role: 'spy' };
+    } else {
+      return { name, word: state.wordPair[0], role: 'citizen' };
+    }
+  });
+
+  state.currentReveal = 0;
+  // 플레이 카운트 증가
+  try {
+    let cnt = parseInt(localStorage.getItem('ai_liar_play_count') || '0') + 1;
+    localStorage.setItem('ai_liar_play_count', cnt);
+    const badge = document.getElementById('play-count-badge');
+    if (badge) badge.textContent = cnt.toLocaleString();
+  } catch(e) {}
+  goScreen('screen-reveal');
+  showRevealScreen();
+}
+
+// ===== 이름 입력 (미사용) =====
+function goToNames() {
+  if (!state.category) { alert('카테고리를 선택해주세요!'); return; }
+  state.playerCount = playerCount;
+  const list = document.getElementById('player-names-list');
+  list.innerHTML = '';
+  for (let i = 0; i < state.playerCount; i++) {
+    const row = document.createElement('div');
+    row.className = 'player-input-row';
+    row.innerHTML = `
+      <div class="player-num">${i+1}</div>
+      <input class="player-input" id="pname-${i}" placeholder="${i+1}번 플레이어 이름" maxlength="8" />
+    `;
+    list.appendChild(row);
+  }
+  goScreen('screen-names');
+}
+
+// ===== 게임 시작 =====
+function startGame() {
+  const names = [];
+  for (let i = 0; i < state.playerCount; i++) {
+    const val = document.getElementById(`pname-${i}`).value.trim() || `플레이어${i+1}`;
+    names.push(val);
+  }
+  state.players = names;
+
+  // 단어 쌍 선택
+  const pairs = CATEGORIES[state.category].pairs;
+  const picked = pairs[Math.floor(Math.random() * pairs.length)];
+  // 묶음이 2개 초과면 그 안에서 랜덤으로 2개 선택
+  let citizenWord, specialWord;
+  if (picked.length > 2) {
+    const shuffled = [...picked].sort(() => Math.random() - 0.5);
+    citizenWord = shuffled[0];
+    specialWord = shuffled[1];
+  } else {
+    citizenWord = picked[0];
+    specialWord = picked[1];
+  }
+  state.wordPair = [citizenWord, specialWord];
+
+  // 특수 플레이어 선정 (랜덤 1명)
+  const specialIdx = Math.floor(Math.random() * state.playerCount);
+  state.assignments = names.map((name, i) => ({
+    name,
+    word: i === specialIdx ? state.wordPair[1] : state.wordPair[0],
+    role: i === specialIdx ? (state.mode === 'fool' ? 'fool' : 'liar') : 'citizen',
+  }));
+
+  // 순서 셔플 (이름은 유지, 공개 순서 섞기)
+  state.currentReveal = 0;
+  // 플레이 카운트 증가
+  try {
+    let cnt = parseInt(localStorage.getItem('ai_liar_play_count') || '0') + 1;
+    localStorage.setItem('ai_liar_play_count', cnt);
+    const badge = document.getElementById('play-count-badge');
+    if (badge) badge.textContent = cnt.toLocaleString();
+  } catch(e) {}
+  goScreen('screen-reveal');
+  showRevealScreen();
+}
+
+// ===== 단어 공개 =====
+function showRevealScreen() {
+  const idx = state.currentReveal;
+  const total = state.playerCount;
+  document.getElementById('reveal-progress').style.width = `${(idx/total)*100}%`;
+  document.getElementById('reveal-player-name').textContent = `${state.assignments[idx].name}님`;
+  document.getElementById('hidden-overlay').style.display = 'block';
+  document.getElementById('word-box-area').style.display = 'none';
+}
+
+function showWord() {
+  const asgn = state.assignments[state.currentReveal];
+  document.getElementById('hidden-overlay').style.display = 'none';
+  document.getElementById('word-box-area').style.display = 'block';
+
+  const badge = document.getElementById('role-badge');
+  const box = document.getElementById('word-reveal-box');
+  const label = document.getElementById('word-label');
+  const wordEl = document.getElementById('word-text');
+
+  // 국기 엘리먼트 처리
+  let flagEl = document.getElementById('word-flag');
+  if (!flagEl) {
+    flagEl = document.createElement('div');
+    flagEl.id = 'word-flag';
+    flagEl.style.cssText = 'font-size:4rem; margin-top:10px; line-height:1;';
+    wordEl.parentNode.insertBefore(flagEl, wordEl.nextSibling);
+  }
+
+  const isCountry = state.category === '국가';
+
+  if (asgn.role === 'liar' && state.mode === 'spy') {
+    badge.className = 'role-badge liar';
+    badge.textContent = '🎯 당신은 라이어!';
+    box.className = 'word-reveal-box spy-liar-box';
+    label.textContent = '제시어 없음 — 스파이의 힌트를 잘 들어요!';
+    wordEl.textContent = '❓';
+    flagEl.textContent = '';
+  } else if (asgn.role === 'liar') {
+    badge.className = 'role-badge liar';
+    badge.textContent = '🕵️ 당신은 라이어!';
+    box.className = 'word-reveal-box';
+    label.textContent = '당신의 단어 (속여야 해요!)';
+    wordEl.textContent = asgn.word;
+    flagEl.textContent = isCountry ? getFlag(asgn.word) : '';
+  } else if (asgn.role === 'fool') {
+    badge.className = 'role-badge citizen';
+    badge.textContent = '✅ 시민';
+    box.className = 'word-reveal-box';
+    label.textContent = '오늘의 주제어';
+    wordEl.textContent = asgn.word;
+    flagEl.textContent = isCountry ? getFlag(asgn.word) : '';
+  } else if (asgn.role === 'spy') {
+    badge.className = 'role-badge spy';
+    badge.textContent = '🔵 당신은 스파이!';
+    box.className = 'word-reveal-box spy-box';
+    label.textContent = '제시어를 알아요 — 라이어를 몰래 도와주세요!';
+    wordEl.textContent = asgn.word;
+    flagEl.textContent = isCountry ? getFlag(asgn.word) : '';
+  } else {
+    badge.className = 'role-badge citizen';
+    badge.textContent = '✅ 시민';
+    box.className = 'word-reveal-box';
+    label.textContent = '오늘의 주제어';
+    wordEl.textContent = asgn.word;
+    flagEl.textContent = isCountry ? getFlag(asgn.word) : '';
+  }
+}
+
+function nextPlayer() {
+  state.currentReveal++;
+  if (state.currentReveal >= state.playerCount) {
+    goScreen('screen-gamestart');
+  } else {
+    showRevealScreen();
+  }
+}
+
+// ===== 결과 화면 =====
+function showResult() {
+  const special = state.assignments.find(a => a.role !== 'citizen');
+  const isFool = special.role === 'fool';
+
+  document.getElementById('ans-citizen-word').textContent = state.wordPair[0];
+  document.getElementById('ans-special-word').textContent = state.wordPair[1];
+  const isCountryResult = state.category === '국가';
+  document.getElementById('ans-citizen-flag').textContent = isCountryResult ? getFlag(state.wordPair[0]) : '';
+  document.getElementById('ans-special-flag').textContent = isCountryResult ? getFlag(state.wordPair[1]) : '';
+
+  const box = document.getElementById('answer-reveal-box');
+  if (isFool) box.style.background = 'linear-gradient(135deg, #A855F7, #EC4899)';
+  else box.style.background = 'linear-gradient(135deg, #FF6B35, #FFB347)';
+
+  const spyPlayer = state.assignments.find(a => a.role === 'spy');
+  let revealText = `${isFool ? '😵 풀(바보)' : '🕵️ 라이어'}: ${special.name}`;
+  if (spyPlayer) revealText += `  |  🔵 스파이: ${spyPlayer.name}`;
+  document.getElementById('liar-name-reveal').textContent = revealText;
+
+  const list = document.getElementById('result-player-list');
+  list.innerHTML = '';
+  state.assignments.forEach(a => {
+    const row = document.createElement('div');
+    const roleClass = a.role === 'liar' ? ' is-liar' : a.role === 'fool' ? ' is-fool' : a.role === 'spy' ? ' is-spy' : '';
+    row.className = 'player-result-row' + roleClass;
+    let badge = '';
+    if (a.role === 'liar') badge = `<div class="player-result-badge">라이어</div>`;
+    else if (a.role === 'fool') badge = `<div class="player-result-badge fool">풀</div>`;
+    else if (a.role === 'spy') badge = `<div class="player-result-badge" style="background:#1E40AF">스파이</div>`;
+    row.innerHTML = `
+      <div class="player-result-name">${a.name}</div>
+      <div class="player-result-word">${a.word === '???' ? '❓ 제시어 없음' : a.word}</div>
+      ${badge}
+    `;
+    list.appendChild(row);
+  });
+
+  goScreen('screen-result');
+}
+
+// ===== 다시 하기 =====
+function replayRound() {
+  startGameDirect();
+}
+
+// ===== 화면 전환 =====
+function goScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ===== 초기화 =====
+renderCategories();
+// 저장된 플레이 카운트 로드
+try {
+  const saved = parseInt(localStorage.getItem('ai_liar_play_count') || '0');
+  const badge = document.getElementById('play-count-badge');
+  if (badge) badge.textContent = saved.toLocaleString();
+} catch(e) {}
+</script>
+
+<script>
+// ===== PWA 설정 =====
+
+// SVG 아이콘 생성 (설치 아이콘용)
+function makeSvgIcon(size) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <rect width="${size}" height="${size}" rx="${size*0.22}" fill="#FF6B35"/>
+    <rect width="${size}" height="${size}" rx="${size*0.22}" fill="url(#g)"/>
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#FFB347" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#FF6B35" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <text x="50%" y="54%" font-size="${size*0.52}" text-anchor="middle" dominant-baseline="middle">🎭</text>
+    <text x="50%" y="82%" font-size="${size*0.13}" text-anchor="middle" fill="white" font-family="sans-serif" font-weight="bold" opacity="0.9">라이어게임</text>
+  </svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+}
+
+// Manifest 동적 생성
+const manifestData = {
+  name: "라이어 게임",
+  short_name: "라이어게임",
+  description: "가족과 함께하는 라이어 추리 게임",
+  start_url: "./",
+  display: "standalone",
+  orientation: "portrait",
+  background_color: "#FFF8F0",
+  theme_color: "#FF6B35",
+  lang: "ko",
+  icons: [
+    { src: makeSvgIcon(192), sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+    { src: makeSvgIcon(512), sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+const manifestUrl = URL.createObjectURL(manifestBlob);
+document.getElementById('manifest-link').href = manifestUrl;
+
+// Apple 아이콘
+document.getElementById('apple-icon').href = makeSvgIcon(180);
+
+// Service Worker 등록 (오프라인 지원)
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'liar-game-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])));
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', e => {
+      e.waitUntil(caches.keys().then(keys =>
+        Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      ));
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./'))));
+    });
+  `;
+  const swBlob = new Blob([swCode], {type: 'application/javascript'});
+  const swUrl = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// 설치 배너 (안드로이드)
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('install-banner');
+  if (banner) banner.style.display = 'flex';
+});
+window.addEventListener('appinstalled', () => {
+  const banner = document.getElementById('install-banner');
+  if (banner) banner.style.display = 'none';
+});
+
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+  }
+}
+</script>
+
+  <!-- 설치 배너 -->
+  <div id="install-banner" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:999;
+    background:white; border-top:2px solid #FF6B35; padding:14px 20px;
+    align-items:center; gap:12px; box-shadow:0 -4px 20px rgba(0,0,0,0.12);
+    max-width:480px; margin:0 auto;">
+    <span style="font-size:1.8rem;">🎭</span>
+    <div style="flex:1;">
+      <div style="font-family:'Jua',sans-serif; font-size:0.95rem; color:#2D2D2D;">홈 화면에 추가하기</div>
+      <div style="font-size:0.75rem; color:#888;">앱처럼 바로 실행할 수 있어요</div>
+    </div>
+    <button onclick="installApp()" style="background:#FF6B35; color:white; border:none;
+      border-radius:10px; padding:8px 16px; font-family:'Jua',sans-serif; font-size:0.9rem; cursor:pointer;">
+      설치
+    </button>
+    <button onclick="document.getElementById('install-banner').style.display='none'"
+      style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#888;">✕</button>
+  </div>
+
+</body>
+</html>
